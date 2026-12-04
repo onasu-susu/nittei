@@ -1,0 +1,36 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // サイト設定（デフォルトで表示する回のID）
+    match /meta/{docId} {
+      allow read: if true;
+      allow write: if docId == 'settings'
+        && request.resource.data.keys().hasOnly(['defaultEventId', 'updatedAt']);
+    }
+
+    // 日程調整イベント（回ごと）
+    match /events/{eventId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.dates is list
+        && request.resource.data.dates.size() > 0
+        && request.resource.data.dates.size() <= 100
+        && request.resource.data.choices is list
+        && request.resource.data.choices.size() == 3;
+      allow delete: if true;
+
+      // 各回の回答データ
+      match /responses/{responseId} {
+        allow read: if true;
+        allow create, update: if request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 100
+          && request.resource.data.answers is map;
+        allow delete: if true;
+      }
+    }
+  }
+}
